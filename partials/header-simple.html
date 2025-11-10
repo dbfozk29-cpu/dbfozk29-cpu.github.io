@@ -1,0 +1,55 @@
+<!--
+심플 공통 헤더 (효과/블러/애니메이션 없음)
+파일: /partials/header-simple.html
+사용법:
+<div id="site-header"></div>
+<script src="/assets/header-simple.js"></script>
+<script>loadSimpleHeader();</script>
+-->
+
+
+<header class="bdz-simple-header" role="banner">
+<style>
+:root{ --bg:#ffffff; --text:#111827; --brand:#0b1220; --line:#e5e7eb; --link:#0ea5e9; }
+.bdz-simple-header{ border-bottom:1px solid var(--line); background:var(--bg); color:var(--text); }
+.bdz-simple-container{ max-width:1200px; margin:0 auto; padding:10px 16px; display:flex; align-items:center; gap:12px; }
+.bdz-simple-brand{ display:flex; align-items:center; gap:8px; font-weight:800; color:var(--brand); text-decoration:none; }
+.bdz-simple-nav{ margin-left:auto; display:flex; gap:12px; flex-wrap:wrap; }
+.bdz-simple-link{ display:inline-block; padding:8px 10px; border-radius:8px; color:var(--text); text-decoration:none; border:1px solid transparent; font-size:14px; }
+.bdz-simple-link:hover{ background:#f3f4f6; }
+.bdz-simple-link[aria-current="page"]{ border-color:var(--link); color:var(--link); font-weight:700; }
+.bdz-simple-cta{ padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; text-decoration:none; color:#0369a1; }
+.bdz-simple-cta:hover{ background:#f0f9ff; }
+@media (max-width:720px){ .bdz-simple-container{ flex-direction:column; align-items:stretch; gap:8px } .bdz-simple-nav{ margin-left:0 } }
+</style>
+<div class="bdz-simple-container">
+<a class="bdz-simple-brand" href="/">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c4 0 8 3 8 8 0 6-4 10-8 12-4-2-8-6-8-12 0-5 4-8 8-8z"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/></svg>
+<span>반달곰자리</span>
+</a>
+
+
+<nav class="bdz-simple-nav" role="navigation" aria-label="주요 메뉴">
+<a class="bdz-simple-link" data-route="/index.html,/" href="/index.html">지도</a>
+<a class="bdz-simple-link" data-route="/news.html" href="/news.html">뉴스</a>
+<a class="bdz-simple-link" data-route="/policy.html" href="/policy.html">정책·Q&A</a>
+<a class="bdz-simple-cta" href="https://forms.gle/" target="_blank" rel="noopener">문의</a>
+</nav>
+</div>
+</header>
+
+
+<script>
+(function(){
+// 현재 경로와 data-route 비교하여 aria-current 설정 (효과 없이 명확한 강조)
+var path = location.pathname.replace(/\/$/, '/index.html');
+document.querySelectorAll('.bdz-simple-link').forEach(function(a){
+var routes = (a.getAttribute('data-route')||'').split(',').map(function(s){return s.trim();}).filter(Boolean);
+if(routes.includes(path)) a.setAttribute('aria-current','page');
+});
+})();
+</script>
+
+
+<!-- 파일: /assets/header-simple.js -->
+<script type="module" id="header-simple-loader-src">

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>반달곰자리 | 환경부 정책 발표 & Q&A</title>
+  <style>
+    :root{ --bg:#0b1220; --panel:#0e1628; --line:#1f2a44; --text:#e6edf3; --muted:#9aa7bd; --pill:#2b3a63; }
+    *{ box-sizing:border-box }
+    body{ margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial; background:var(--bg); color:var(--text) }
+    header{ display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid var(--line); background:var(--panel) }
+    header h1{ margin:0; font-size:18px }
+    main{ max-width:1100px; margin:0 auto; padding:16px }
+    .grid{ display:grid; grid-template-columns: 1.2fr .8fr; gap:16px }
+    .card{ border:1px solid var(--line); background:var(--panel); border-radius:14px; padding:14px }
+    h2{ font-size:16px; margin:0 0 10px }
+    .muted{ color:var(--muted) }
+    .pill{ display:inline-block; border:1px solid var(--pill); border-radius:999px; padding:2px 8px; font-size:12px }
+    .list{ display:flex; flex-direction:column; gap:10px }
+    .item{ display:grid; grid-template-columns:auto 1fr; gap:10px; padding:10px; border:1px solid var(--line); border-radius:12px; background:#0f1a2f }
+    .date{ font-size:12px; color:var(--muted) }
+    .title{ font-weight:700; font-size:15px; margin-bottom:4px }
+    .desc{ font-size:13px; color:#cbd5e1 }
+    .toolbar{ display:flex; gap:8px; align-items:center; margin-bottom:10px }
+    select, input, textarea, button{ background:#0b1220; color:var(--text); border:1px solid var(--pill); border-radius:10px; padding:8px 10px; font-size:14px }
+    button{ cursor:pointer }
+    a{ color:#8ab4ff; text-decoration:none }
+    a:hover{ text-decoration:underline }
+    .qa-form{ display:grid; gap:8px; margin-top:8px }
+    .qa-list{ display:flex; flex-direction:column; gap:10px }
+    .qa{ border:1px solid var(--line); border-radius:12px; padding:12px; background:#0f1a2f }
+    .qa .head{ display:flex; gap:8px; align-items:center; justify-content:space-between }
+    .qa .q{ margin:8px 0; white-space:pre-wrap; line-height:1.5 }
+    .qa .a{ margin:8px 0; background:#0e1628; border-left:3px solid #66ef9a; padding:8px; border-radius:8px; white-space:pre-wrap }
+    .admin-only{ display:none; border-top:1px dashed var(--line); margin-top:8px; padding-top:8px }
+    .hint{ font-size:12px; color:var(--muted) }
+  </style>
+</head>
+<body>
+
+ <div id="site-header"></div>
+<script src="/assets/header-simple.js"></script>
+<script>
+  loadSimpleHeader();
+</script>
+
+  <header>
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#8ab4ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12h6M12 9v6"/></svg>
+    <h1>반달곰자리 · 정책 발표 & Q&A</h1>
+  </header>
+
+  <main>
+    <div class="grid">
+      <!-- 좌: 정책 발표 -->
+      <section class="card">
+        <h2>환경부 ‘반달가슴곰 복원’ 관련 발표 <span id="cnt" class="pill">0건</span></h2>
+        <div class="toolbar">
+          <label>정렬
+            <select id="sort">
+              <option value="latest" selected>최신순</option>
+              <option value="oldest">오래된순</option>
+            </select>
+          </label>
+          <label>검색
+            <input id="keyword" placeholder="예: 정책간담회, 복원 20주년" />
+          </label>
+          <button id="apply">적용</button>
+        </div>
+        <div id="policyList" class="list"></div>
+        <p class="hint">* 데이터는 샘플로 탑재되어 있으며, 실제 운영 시에는 서버에서 최신 보도자료를 크롤링/프록시 API로 제공하세요. (CORS/속도/저작권 고려)</p>
+      </section>
+
+      <!-- 우: Q&A -->
+      <aside class="card">
+        <h2>이용자 Q&A <span class="pill">관리자 답변형</span></h2>
+
+        <form id="qForm" class="qa-form">
+          <input id="qName" placeholder="닉네임(선택)" />
+          <textarea id="qText" rows="4" placeholder="질문을 입력하세요. (예: 지리산 탐방 중 반달곰을 만났을 때 대처법은?)"></textarea>
+          <button type="submit">질문 등록</button>
+          <div class="hint">※ 질문은 공개 목록에 올라가며, 관리자만 답변할 수 있습니다.</div>
+        </form>
+
+        <div style="margin-top:10px; display:flex; gap:8px; align-items:center">
+          <input id="adminKey" type="password" placeholder="관리자 키"/>
+          <button id="adminLogin">관리자 모드</button>
+          <span id="adminState" class="hint">off</span>
+        </div>
+
+        <div id="qaList" class="qa-list" style="margin-top:12px"></div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    // =============================
+    // 1) 정책 발표: 샘플 데이터 (최신순)
+    //    운영 시 서버 프록시로 환경부 보도자료를 수집/정제해서 공급하세요.
+    // =============================
+    const policyData = [
+      {
+        date: '2024-10-01',
+        title: '10월의 멸종위기 야생생물로 “반달가슴곰” 선정',
+        summary: '반달가슴곰 증식·복원 사업 성과와 현황 소개, 관련 자료 PDF 첨부.',
+        url: 'https://me.go.kr/m/mob/board/read.do?boardId=1700905&boardMasterId=1&menuId=11',
+        source: '환경부 보도자료'
+      },
+      {
+        date: '2024-09-25',
+        title: '반달가슴곰 복원 20주년 기념 정책간담회 개최',
+        summary: '지리산 권역 복원 20년 성과(80여 마리), 공존·서식지 관리 과제 논의.',
+        url: 'https://me.go.kr/m/mob/board/read.do?boardId=1700020&boardMasterId=1&menuId=11',
+        source: '환경부 보도자료'
+      },
+      {
+        date: '2024-06-20',
+        title: '아시안 흑곰(반달가슴곰) 활동성 및 서식범위 분석(영문)',
+        summary: '번식기(5~7월) 활동 증가, 계절별 서식범위 변동 분석 결과.',
+        url: 'https://www.me.go.kr/eng/web/board/read.do?boardId=1742780&boardMasterId=522&menuId=461',
+        source: 'ME(ENG) Press Release'
+      },
+      {
+        date: '2014-10-22',
+        title: '새끼 반달가슴곰 3마리 지리산 야생으로 재방사',
+        summary: '종복원기술원 관리 개체 3마리 재방사(역사적 참고).',
+        url: 'https://me.go.kr/m/mob/board/read.do?boardId=433290&boardMasterId=1&menuId=11',
+        source: '환경부 보도자료'
+      },
+      {
+        date: '2003-08-01',
+        title: '지리산 반달가슴곰 관리 종합대책 수립·추진(초기 계획)',
+        summary: '2003~2011년 복원사업 종합계획, 2011년 50마리 목표(역사적 참고).',
+        url: 'https://www.me.go.kr/ysg/web/board/read.do?boardId=280152&boardMasterId=310&menuId=4291',
+        source: '환경부 보도자료'
+      }
+    ];
+
+    const $ = (s)=>document.querySelector(s);
+    function renderPolicies() {
+      const sort = $('#sort').value; const kw = ($('#keyword').value||'').trim();
+      const list = [...policyData].filter(p => !kw || p.title.includes(kw) || p.summary.includes(kw));
+      list.sort((a,b)=> sort==='latest' ? (b.date.localeCompare(a.date)) : (a.date.localeCompare(b.date)) );
+      $('#cnt').textContent = list.length + '건';
+      const root = $('#policyList'); root.innerHTML = '';
+      list.forEach(p => {
+        const div = document.createElement('div'); div.className='item';
+        div.innerHTML = `
+          <div>
+            <div class="pill">${p.source}</div>
+            <div class="date">${p.date}</div>
+          </div>
+          <div>
+            <div class="title"><a href="${p.url}" target="_blank" rel="noopener">${p.title}</a></div>
+            <div class="desc">${p.summary}</div>
+          </div>`;
+        root.append(div);
+      });
+    }
+    $('#apply').addEventListener('click', renderPolicies);
+    $('#sort').addEventListener('change', renderPolicies);
+    renderPolicies();
+
+    // =============================
+    // 2) Q&A (관리자만 답변) — 로컬 저장형 데모
+    //    운영 시 서버 저장 + 권한 인증으로 교체
+    // =============================
+    const ADMIN_SECRET = 'admin2025'; // 데모용 (운영시 서버 인증으로 대체)
+
+    const qForm = $('#qForm');
+    const qaListEl = $('#qaList');
+    const adminKeyEl = $('#adminKey');
+    const adminStateEl = $('#adminState');
+    let isAdmin = false;
+
+    function loadQAs(){
+      try{ return JSON.parse(localStorage.getItem('bear-qa')) || []; }catch{ return []; }
+    }
+    function saveQAs(arr){ localStorage.setItem('bear-qa', JSON.stringify(arr)); }
+
+    function renderQA(){
+      const data = loadQAs(); qaListEl.innerHTML='';
+      if(!data.length){ qaListEl.innerHTML = '<div class="muted">아직 등록된 질문이 없습니다.</div>'; return; }
+      data.sort((a,b)=> b.ts - a.ts); // 최신질문 상단
+      for(const row of data){
+        const el = document.createElement('div'); el.className='qa';
+        const status = row.answer ? '<span class="pill" style="border-color:#2a7">답변완료</span>' : '<span class="pill">답변대기</span>';
+        el.innerHTML = `
+          <div class="head">
+            <div><strong>${row.name||'익명'}</strong> · <span class="muted">${new Date(row.ts).toLocaleString()}</span></div>
+            <div>${status}</div>
+          </div>
+          <div class="q">${row.text.replace(/</g,'&lt;')}</div>
+          ${row.answer ? `<div class="a"><strong>관리자 답변</strong>\n${row.answer.replace(/</g,'&lt;')}</div>` : ''}
+          <div class="admin-only">
+            <textarea rows="3" class="ans" placeholder="관리자 답변 입력"></textarea>
+            <div style="display:flex; gap:8px; margin-top:6px">
+              <button class="save">답변 저장</button>
+              <button class="del">질문 삭제</button>
+            </div>
+          </div>
+        `;
+        // 이벤트 바인딩 (관리자)
+        const adminBox = el.querySelector('.admin-only');
+        if(isAdmin){ adminBox.style.display='block'; }
+        const ans = el.querySelector('.ans'); if(ans && row.answer) ans.value = row.answer;
+        const saveBtn = el.querySelector('.save');
+        const delBtn = el.querySelector('.del');
+        if(saveBtn) saveBtn.onclick = ()=>{
+          const all = loadQAs();
+          const idx = all.findIndex(x=>x.id===row.id);
+          all[idx].answer = ans.value.trim();
+          saveQAs(all); renderQA();
+        };
+        if(delBtn) delBtn.onclick = ()=>{
+          if(!confirm('이 질문을 삭제할까요?')) return;
+          const all = loadQAs().filter(x=>x.id!==row.id);
+          saveQAs(all); renderQA();
+        };
+        qaListEl.append(el);
+      }
+    }
+
+    qForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const name = document.getElementById('qName').value.trim();
+      const text = document.getElementById('qText').value.trim();
+      if(!text){ alert('질문 내용을 입력하세요.'); return; }
+      const all = loadQAs();
+      all.push({ id: crypto.randomUUID(), name, text, ts: Date.now(), answer: '' });
+      saveQAs(all);
+      qForm.reset();
+      renderQA();
+    });
+
+    document.getElementById('adminLogin').addEventListener('click', ()=>{
+      if(adminKeyEl.value === ADMIN_SECRET){
+        isAdmin = true; adminStateEl.textContent = 'on'; renderQA();
+      } else { alert('관리자 키가 올바르지 않습니다.'); }
+    });
+
+    renderQA();
+  </script>
+</body>
+</html>

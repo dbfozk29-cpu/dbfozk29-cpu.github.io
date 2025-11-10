@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>반달곰자리 | Asiatic Black Bear Tracker</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; background:#0b1220; color:#e6edf3; }
+    header { padding: 14px 20px; border-bottom: 1px solid #1f2a44; display:flex; align-items:center; gap:14px; }
+    header h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    header small { opacity:.8; }
+    .wrap { display:grid; grid-template-columns: 340px 1fr; gap: 0; min-height: calc(100vh - 58px); }
+    aside { border-right:1px solid #1f2a44; padding:16px; background:#0e1628; }
+    main { display:flex; flex-direction:column; }
+    .toolbar { display:flex; gap:10px; flex-wrap:wrap; padding:12px 16px; border-bottom:1px solid #1f2a44; background:#0e1628; }
+    .toolbar label { font-size:12px; opacity:.9; }
+    .toolbar select, .toolbar button, .toolbar input[type="checkbox"] { background:#0b1220; color:#e6edf3; border:1px solid #2b3a63; border-radius:8px; padding:8px 10px; font-size:13px; }
+    .toolbar button { cursor:pointer; }
+    .map { flex: 1 1 auto; min-height: 420px; }
+    .tabs { display:flex; gap:6px; padding:10px 16px 0; background:#0b1220; }
+    .tab { padding:10px 12px; border:1px solid #2b3a63; border-bottom:none; border-top-left-radius:10px; border-top-right-radius:10px; background:#0e1628; cursor:pointer; font-size:13px; }
+    .tab.active { background:#141f36; font-weight:700; }
+    .panel { display:none; }
+    .panel.active { display:block; }
+    .table-wrap { max-height: 320px; overflow:auto; border-top:1px solid #1f2a44; }
+    table { width:100%; border-collapse: collapse; font-size: 13px; }
+    thead { position: sticky; top: 0; background:#0e1628; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #1f2a44; text-align:left; white-space:nowrap; }
+    .pill { display:inline-block; padding:2px 8px; border:1px solid #2b3a63; border-radius:999px; font-size:11px; }
+    .muted { opacity:.7; }
+    .hint { font-size:12px; opacity:.85; margin-top:8px; }
+    .card { border:1px solid #1f2a44; background:#0e1628; border-radius:12px; padding:12px; margin-bottom:12px; }
+    .danger { color:#ffb3b3 }
+    .ok { color:#a7f3d0 }
+    a { color:#8ab4ff }
+  </style>
+</head>
+<body>
+
+ <div id="site-header"></div>
+<script src="/assets/header-simple.js"></script>
+<script>
+  loadSimpleHeader();
+</script>
+
+  <header>
+    <img alt="logo" width="28" height="28" src="img/bear-side-view-silhouette.png" width='64' height='64' viewBox='0 0 24 24' fill='none' stroke='%238ab4ff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 10c-2.6-2.6-5.5-2.4-7-.5 1.5 2 4.2 3.2 7 .5z'/%3E%3Cpath d='M15 10c2.6-2.6 5.5-2.4 7-.5-1.5 2-4.2 3.2-7 .5z'/%3E%3Ccircle cx='9' cy='10' r='1'/%3E%3Ccircle cx='15' cy='10' r='1'/%3E%3Cpath d='M7 15c2 2 8 2 10 0'/%3E%3Cpath d='M12 2c4 0 8 3 8 8 0 6-4 10-8 12-4-2-8-6-8-12 0-5 4-8 8-8z'/%3E%3C/svg%3E"/>
+    <h1>반달곰자리</h1>
+    <small>야생 반달곰 위치·탐방로 통합 지도</small>
+  </header>
+
+  <div class="wrap">
+    <aside>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong>곰 개체 선택</strong>
+          <span id="bearCount" class="pill">-</span>
+        </div>
+        <div style="margin-top:10px; display:grid; gap:8px;">
+          <label>개체
+            <select id="bearSelect"></select>
+          </label>
+          <label><input type="checkbox" id="togglePrevDay" checked /> 전날 위치 경로</label>
+          <label><input type="checkbox" id="toggleHeading" checked /> 앞으로 이동 방향(예측 화살표)</label>
+          <label><input type="checkbox" id="toggleLiveTrail" /> 실시간 이동경로(Geolocation)</label>
+          <button id="fitBtn">현재 데이터로 지도 맞춤(Zoom to data)</button>
+        </div>
+        <p class="hint">* 표와 지도는 동기화됩니다. 행을 클릭하면 해당 지점으로 이동합니다.</p>
+      </div>
+
+      <div class="card">
+        <strong>탐방로</strong>
+        <div style="margin-top:8px; display:grid; gap:8px;">
+          <button id="trailTabBtn">탐방로 탭으로 이동</button>
+          <button id="exportTrails">탐방로 GeoJSON 내보내기</button>
+          <label class="muted">가져오기: 아래 텍스트 붙여넣고 적용</label>
+          <textarea id="importBox" rows="5" placeholder='{"type":"FeatureCollection", ...}' style="width:100%; background:#0b1220; color:#e6edf3; border:1px solid #2b3a63; border-radius:10px; padding:8px;"></textarea>
+          <button id="importTrails">가져오기 적용</button>
+        </div>
+        <p class="hint">* 브라우저 <code>localStorage</code>에 자동 저장됩니다.</p>
+      </div>
+
+      <div class="card">
+        <strong>데이터 스키마(요약)</strong>
+        <pre class="muted" style="white-space:pre-wrap; word-break:break-all;">{
+  bears: [
+    {
+      id: "BG-101",
+      name: "민지",
+      positions: [
+        { lat, lng, alt, tsISO, source }
+      ],
+      yesterday: [ { lat, lng, alt, tsISO } ]
+    }
+  ],
+  trails: FeatureCollection(GeoJSON)
+}
+</pre>
+      </div>
+    </aside>
+
+    <main>
+      <div class="tabs">
+        <button class="tab active" data-tab="tab-bears">반달곰 위치</button>
+        <button class="tab" data-tab="tab-trails">탐방로</button>
+      </div>
+
+      <!-- 곰 위치 탭 -->
+      <section id="tab-bears" class="panel active">
+        <div class="toolbar">
+          <label>베이스맵
+            <select id="basemap">
+              <option value="roadmap">일반</option>
+              <option value="terrain">지형</option>
+              <option value="satellite">위성</option>
+              <option value="hybrid">하이브리드</option>
+            </select>
+          </label>
+          <button id="refreshBtn">샘플데이터 새로고침</button>
+          <span class="muted">마커 색: 최신 = 밝음, 과거 = 어둠</span>
+        </div>
+        <div id="map" class="map"></div>
+        <div class="table-wrap">
+          <table id="posTable">
+            <thead>
+              <tr>
+                <th>곰ID</th>
+                <th>이름</th>
+                <th>시각</th>
+                <th>위도</th>
+                <th>경도</th>
+                <th>고도(m)</th>
+                <th>측정소스</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 탐방로 탭 -->
+      <section id="tab-trails" class="panel">
+        <div class="toolbar">
+          <button id="drawToggle">그리기 시작/중지</button>
+          <button id="clearTrails">모든 탐방로 삭제</button>
+          <span id="trailLen" class="pill">0 m</span>
+          <span class="muted">실시간 기록(브라우저 GPS) 사용 시 곡선이 자동 추가됩니다.</span>
+        </div>
+        <div id="trailMap" class="map"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    // ============================
+    //  샘플 데이터 (임시·로컬)
+    //  실제에선 서버 REST/WS에서 교체
+    // ============================
+    const sampleData = (() => {
+      const now = new Date();
+      const iso = (d) => new Date(d).toISOString();
+      // 임의의 지점: 지리산 일대 대략 좌표(데모)
+      const base = { lat: 35.329, lng: 127.732 };
+      const jitter = (n) => (Math.random() - 0.5) * n;
+
+      function makePositions(center, count = 8) {
+        const arr = [];
+        let t = new Date(now);
+        for (let i = 0; i < count; i++) {
+          t = new Date(t.getTime() - 60 * 60 * 1000); // 1시간 간격 과거로
+          arr.unshift({
+            lat: center.lat + jitter(0.08),
+            lng: center.lng + jitter(0.08),
+            alt: Math.round(600 + Math.random()*400),
+            tsISO: iso(t),
+            source: Math.random() > 0.5 ? "VHF" : "GPS"
+          });
+        }
+        // 최신 위치 추가
+        arr.push({
+          lat: center.lat + jitter(0.02),
+          lng: center.lng + jitter(0.02),
+          alt: Math.round(700 + Math.random()*300),
+          tsISO: iso(now),
+          source: "GPS"
+        });
+        return arr;
+      }
+
+      function makeYesterday(center) {
+        const arr = [];
+        let t = new Date(now);
+        t.setDate(t.getDate() - 1);
+        for (let i = 0; i < 12; i++) {
+          t = new Date(t.getTime() - 60 * 60 * 1000);
+          arr.unshift({
+            lat: center.lat + jitter(0.12),
+            lng: center.lng + jitter(0.12),
+            alt: Math.round(600 + Math.random()*400),
+            tsISO: iso(t)
+          });
+        }
+        return arr;
+      }
+
+      const bears = [
+        { id: "BG-101", name: "민지", center: { lat: base.lat + 0.15, lng: base.lng - 0.08 } },
+        { id: "BG-203", name: "해린", center: { lat: base.lat - 0.10, lng: base.lng + 0.11 } },
+        { id: "BG-317", name: "도하", center: { lat: base.lat + 0.03, lng: base.lng + 0.02 } },
+      ].map(b => ({
+        id: b.id,
+        name: b.name,
+        positions: makePositions(b.center),
+        yesterday: makeYesterday(b.center)
+      }));
+
+      return { bears, trails: null };
+    })();
+  </script>
+
+  <script>
+    // 전역 상태
+    let map, trailMap, drawingManager, activeDrawnPolyline = null, liveWatchId = null;
+    const state = {
+      bears: sampleData.bears,
+      selectedBearId: null,
+      markers: [],
+      prevDayPolyline: null,
+      currentTrack: null,
+      headingArrow: null,
+      projectedLine: null,
+      features: [] // trails on trailMap
+    };
+
+    // 유틸
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+    function fmtTS(ts) {
+      const d = new Date(ts);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth()+1).padStart(2,'0');
+      const dd = String(d.getDate()).padStart(2,'0');
+      const hh = String(d.getHours()).padStart(2,'0');
+      const mi = String(d.getMinutes()).padStart(2,'0');
+      return `${yyyy}-${mm}-${dd} ${hh}:${mi}`;
+    }
+
+    function clearMarkers() {
+      state.markers.forEach(m => m.setMap(null));
+      state.markers = [];
+    }
+
+    function rebuildBearSelect() {
+      const sel = $('#bearSelect');
+      sel.innerHTML = state.bears.map(b => `<option value="${b.id}">${b.id} - ${b.name}</option>`).join('');
+      $('#bearCount').textContent = `${state.bears.length} 개체`;
+      if (!state.selectedBearId && state.bears.length) state.selectedBearId = state.bears[0].id;
+      sel.value = state.selectedBearId;
+    }
+
+    function renderTable(rows) {
+      const tbody = $('#posTable tbody');
+      tbody.innerHTML = rows.map(r => `
+        <tr data-lat="${r.lat}" data-lng="${r.lng}">
+          <td>${r.id}</td>
+          <td>${r.name}</td>
+          <td>${fmtTS(r.tsISO)}</td>
+          <td>${r.lat.toFixed(5)}</td>
+          <td>${r.lng.toFixed(5)}</td>
+          <td>${r.alt ?? '-'}</td>
+          <td>${r.source ?? '-'}</td>
+        </tr>`).join('');
+      tbody.querySelectorAll('tr').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const lat = parseFloat(tr.dataset.lat);
+          const lng = parseFloat(tr.dataset.lng);
+          map.panTo({lat, lng});
+          map.setZoom(13);
+        });
+      });
+    }
+
+    function colorByAge(idx, total) {
+      const t = total <= 1 ? 1 : idx/(total-1); // 0..1 (과거..최신)
+      // 과거는 남색, 최신은 청록
+      const from = [40, 90, 200];
+      const to   = [80, 220, 200];
+      const c = from.map((v,i)=> Math.round(v + (to[i]-v)*t));
+      return `rgb(${c[0]},${c[1]},${c[2]})`;
+    }
+
+    function drawBear(id) {
+      const bear = state.bears.find(b => b.id === id);
+      if (!bear) return;
+
+      clearMarkers();
+      if (state.prevDayPolyline) { state.prevDayPolyline.setMap(null); state.prevDayPolyline = null; }
+      if (state.currentTrack) { state.currentTrack.setMap(null); state.currentTrack = null; }
+      if (state.headingArrow) { state.headingArrow.setMap(null); state.headingArrow = null; }
+      if (state.projectedLine) { state.projectedLine.setMap(null); state.projectedLine = null; }
+
+      // 마커 및 현황 라인
+      const path = [];
+      bear.positions.forEach((p, i) => {
+        const marker = new google.maps.Marker({
+          position: {lat:p.lat, lng:p.lng},
+          map,
+          title: `${bear.id} ${bear.name} @ ${fmtTS(p.tsISO)}`,
+          icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            scale: 6,
+            fillColor: colorByAge(i, bear.positions.length),
+            fillOpacity: 1,
+            strokeColor: '#0b1220',
+            strokeWeight: 1
+          }
+        });
+        const info = new google.maps.InfoWindow({ content: `<strong>${bear.id} ${bear.name}</strong><br>${fmtTS(p.tsISO)}<br>고도 ${p.alt ?? '-'}m<br><span class='muted'>${p.source ?? ''}</span>` });
+        marker.addListener('click', ()=> info.open({anchor:marker, map}));
+        state.markers.push(marker);
+        path.push({lat:p.lat, lng:p.lng});
+      });
+
+      state.currentTrack = new google.maps.Polyline({
+        map,
+        path,
+        strokeColor: '#66d9ef',
+        strokeOpacity: 0.9,
+        strokeWeight: 3
+      });
+
+      // 전날 경로
+      if ($('#togglePrevDay').checked) {
+        const yPath = bear.yesterday.map(p => ({lat:p.lat, lng:p.lng}));
+        state.prevDayPolyline = new google.maps.Polyline({
+          map,
+          path: yPath,
+          strokeColor: '#9aa7bd',
+          strokeOpacity: 0.6,
+          strokeWeight: 2
+        });
+      }
+
+      // 앞으로 이동 방향 (마지막 두 점의 헤딩), 500m 예측선
+      if ($('#toggleHeading').checked && google.maps.geometry) {
+        const n = path.length;
+        if (n >= 2) {
+          const from = path[n-2];
+          const to = path[n-1];
+          const heading = google.maps.geometry.spherical.computeHeading(from, to);
+          const dist = 500; // meters forward
+          const projected = google.maps.geometry.spherical.computeOffset(to, dist, heading);
+
+          state.projectedLine = new google.maps.Polyline({
+            map,
+            path: [to, projected],
+            strokeColor: '#a7f3d0', strokeOpacity: 1, strokeWeight: 3,
+            icons: [{ icon: { path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW, scale: 4 }, offset: '100%' }]
+          });
+        }
+      }
+
+      // 테이블 렌더
+      renderTable(bear.positions.map(p => ({ id: bear.id, name: bear.name, ...p })) .sort((a,b)=> new Date(b.tsISO)-new Date(a.tsISO)));
+
+      // 화면 맞춤
+      fitToData();
+    }
+
+    function fitToData() {
+      const b = new google.maps.LatLngBounds();
+      let any = false;
+      state.markers.forEach(m => { b.extend(m.getPosition()); any = true; });
+      if (state.prevDayPolyline) {
+        state.prevDayPolyline.getPath().forEach(pt => { b.extend(pt); any = true; });
+      }
+      if (any) map.fitBounds(b);
+    }
+
+    // ------------------------------
+    // 탐방로 지도 & 그리기/가져오기/내보내기
+    // ------------------------------
+    function loadTrailsFromStorage() {
+      const raw = localStorage.getItem('bear-trails');
+      if (!raw) return { type: 'FeatureCollection', features: [] };
+      try { return JSON.parse(raw); } catch { return { type: 'FeatureCollection', features: [] }; }
+    }
+    function saveTrails(fc) { localStorage.setItem('bear-trails', JSON.stringify(fc)); }
+
+    function renderTrailFeatures(fc) {
+      // clear existing
+      state.features.forEach(f => f.setMap(null));
+      state.features = [];
+      if (!fc || !fc.features) return;
+      fc.features.forEach(feat => {
+        if (feat.geometry?.type === 'LineString') {
+          const path = feat.geometry.coordinates.map(([lng,lat])=>({lat,lng}));
+          const line = new google.maps.Polyline({ map: trailMap, path, strokeColor:'#ffcc66', strokeWeight:3 });
+          state.features.push(line);
+        }
+      });
+    }
+
+    function toggleDrawing() {
+      const enabled = drawingManager.getDrawingMode() === null;
+      drawingManager.setDrawingMode(enabled ? google.maps.drawing.OverlayType.POLYLINE : null);
+    }
+
+    function setTrailLength(m) {
+      $('#trailLen').textContent = `${Math.round(m)} m`;
+    }
+
+    function setupDrawing() {
+      drawingManager = new google.maps.drawing.DrawingManager({
+        drawingControl: false,
+        polylineOptions: { strokeColor:'#ffd166', strokeWeight:4 }
+      });
+      drawingManager.setMap(trailMap);
+
+      google.maps.event.addListener(drawingManager, 'polylinecomplete', polyline => {
+        activeDrawnPolyline = polyline;
+        const path = polyline.getPath();
+        function updateLen(){ setTrailLength(google.maps.geometry.spherical.computeLength(path)); }
+        updateLen();
+        google.maps.event.addListener(path, 'insert_at', updateLen);
+        google.maps.event.addListener(path, 'set_at', updateLen);
+        drawingManager.setDrawingMode(null);
+
+        // 저장: GeoJSON으로 변환하여 localStorage 업데이트
+        const fc = loadTrailsFromStorage();
+        const coords = path.getArray().map(latlng => [latlng.lng(), latlng.lat()]);
+        fc.features.push({ type:'Feature', properties:{ createdAt:(new Date()).toISOString() }, geometry:{ type:'LineString', coordinates: coords } });
+        saveTrails(fc);
+        renderTrailFeatures(fc);
+      });
+    }
+
+    function beginLiveTrailRecording(enable) {
+      if (!navigator.geolocation) { alert('이 브라우저는 위치 기능을 지원하지 않습니다.'); return; }
+      if (enable) {
+        const opt = { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 };
+        // 새 폴리라인 시작
+        if (activeDrawnPolyline) { activeDrawnPolyline.setMap(null); activeDrawnPolyline = null; }
+        activeDrawnPolyline = new google.maps.Polyline({ map: trailMap, strokeColor:'#66ef9a', strokeWeight:4 });
+        const path = activeDrawnPolyline.getPath();
+        liveWatchId = navigator.geolocation.watchPosition(pos => {
+          const { latitude:lat, longitude:lng } = pos.coords;
+          const ll = new google.maps.LatLng(lat, lng);
+          path.push(ll);
+          trailMap.panTo(ll);
+          setTrailLength(google.maps.geometry.spherical.computeLength(path));
+        }, err => {
+          console.warn('GPS 오류', err);
+          alert('위치 기록 중 오류가 발생했습니다.');
+        }, opt);
+      } else {
+        if (liveWatchId !== null) navigator.geolocation.clearWatch(liveWatchId);
+        liveWatchId = null;
+        if (activeDrawnPolyline) {
+          // 저장
+          const fc = loadTrailsFromStorage();
+          const coords = activeDrawnPolyline.getPath().getArray().map(p => [p.lng(), p.lat()]);
+          if (coords.length > 1) {
+            fc.features.push({ type:'Feature', properties:{ createdAt:(new Date()).toISOString(), source:'geolocation' }, geometry:{ type:'LineString', coordinates: coords } });
+            saveTrails(fc);
+            renderTrailFeatures(fc);
+          }
+          activeDrawnPolyline = null;
+        }
+      }
+    }
+
+    // ------------------------------
+    // 초기화
+    // ------------------------------
+    function initUI() {
+      // 탭
+      $$('.tab').forEach(btn => btn.addEventListener('click', () => {
+        $$('.tab').forEach(b => b.classList.remove('active'));
+        $$('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        $('#'+btn.dataset.tab).classList.add('active');
+      }));
+      $('#trailTabBtn').addEventListener('click', ()=> {
+        document.querySelector('[data-tab="tab-trails"]').click();
+      });
+
+      // 선택/토글
+      rebuildBearSelect();
+      $('#bearSelect').addEventListener('change', (e)=> { state.selectedBearId = e.target.value; drawBear(state.selectedBearId); });
+      $('#togglePrevDay').addEventListener('change', ()=> drawBear(state.selectedBearId));
+      $('#toggleHeading').addEventListener('change', ()=> drawBear(state.selectedBearId));
+      $('#fitBtn').addEventListener('click', fitToData);
+      $('#refreshBtn').addEventListener('click', ()=> { state.bears = JSON.parse(JSON.stringify(sampleData.bears)); rebuildBearSelect(); drawBear(state.selectedBearId); });
+      $('#basemap').addEventListener('change', (e)=> map.setMapTypeId(e.target.value));
+
+      // 탐방로 버튼들
+      $('#drawToggle').addEventListener('click', toggleDrawing);
+      $('#clearTrails').addEventListener('click', ()=> {
+        if (!confirm('모든 탐방로를 삭제할까요?')) return;
+        saveTrails({ type:'FeatureCollection', features:[] });
+        renderTrailFeatures(loadTrailsFromStorage());
+        setTrailLength(0);
+      });
+      $('#exportTrails').addEventListener('click', ()=> {
+        const data = JSON.stringify(loadTrailsFromStorage(), null, 2);
+        navigator.clipboard?.writeText(data);
+        alert('클립보드로 복사되었습니다. 필요하면 파일로 저장하세요.');
+      });
+      $('#importTrails').addEventListener('click', ()=> {
+        try {
+          const fc = JSON.parse($('#importBox').value);
+          if (fc.type !== 'FeatureCollection') throw new Error('FeatureCollection 아님');
+          saveTrails(fc); renderTrailFeatures(fc);
+          alert('가져오기가 완료되었습니다.');
+        } catch (e) {
+          alert('가져오기 실패: ' + e.message);
+        }
+      });
+      $('#toggleLiveTrail').addEventListener('change', (e)=> beginLiveTrailRecording(e.target.checked));
+    }
+
+    function initMaps() {
+      map = new google.maps.Map(document.getElementById('map'), {
+        center: {lat: 35.329, lng: 127.732}, zoom: 11, mapTypeId: 'terrain',
+        mapTypeControl: true, streetViewControl:false, fullscreenControl:true
+      });
+      trailMap = new google.maps.Map(document.getElementById('trailMap'), {
+        center: {lat: 35.329, lng: 127.732}, zoom: 12, mapTypeId: 'terrain',
+        streetViewControl:false, fullscreenControl:true
+      });
+    }
+
+    function initApp() {
+      initUI();
+      initMaps();
+      setupDrawing();
+      renderTrailFeatures(loadTrailsFromStorage());
+      drawBear(state.selectedBearId);
+    }
+
+    window.initApp = initApp;
+  </script>
+
+  <!-- 구글 지도 JS API (키 교체 필수) -->
+  <script async defer src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY&libraries=geometry,drawing&callback=initApp"></script>
+</body>
+</html>
